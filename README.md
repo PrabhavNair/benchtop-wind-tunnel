@@ -27,7 +27,27 @@ Click any STL above to view it in 3D on GitHub.
 
 ## Electronics
 
-<!-- Day 5: ESP32 PWM fan control + wiring in /firmware -->
+An ESP32 drives the fan's PWM line at 25 kHz and reads its tach signal back, so fan speed is both set and measured in software.
+
+| Component          | Part                                              |
+| ------------------ | ------------------------------------------------- |
+| Controller         | ESP32 (ELEGOO starter kit)                        |
+| Fan                | ARCTIC P12 PWM, 120 mm, 4-pin                     |
+| Power              | 12 V 3 A supply with screw-terminal barrel jack   |
+| Flow visualization | 5 V ultrasonic mist modules (switched on by hand) |
+
+### Wiring
+
+| From          | To                                        |
+| ------------- | ----------------------------------------- |
+| 12 V supply + | Fan yellow (+12 V)                        |
+| 12 V supply − | Fan black (GND) **and** ESP32 GND         |
+| ESP32 GPIO 5  | Fan blue (PWM)                            |
+| ESP32 GPIO 27 | Fan green (tach, 2 pulses per revolution) |
+
+The ESP32 and the 12 V supply must share ground, or the PWM signal doesn't register. The ESP32 only sends the 3.3 V control signal; the 12 V never touches it. If RPM reads 0, add a 10 kΩ pull-up from GPIO 27 to 3.3 V.
+
+Firmware: [`firmware/fan_controller/fan_controller.ino`](firmware/fan_controller/fan_controller.ino). Serial commands at 115200 baud: `fan <0-255>` sets the speed, `status` prints duty and measured RPM, `sweep` records a duty vs RPM table.
 
 ## CFD
 
