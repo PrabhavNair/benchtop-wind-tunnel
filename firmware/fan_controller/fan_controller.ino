@@ -1,39 +1,21 @@
-/*
-  Benchtop wind tunnel fan controller (ESP32)
-
-  Drives an ARCTIC P12 PWM 4-pin fan and reads its speed back.
-    - PWM:  ESP32 GPIO 5  -> fan blue wire   (25 kHz, 8-bit, 0-255)
-    - Tach: ESP32 GPIO 27 <- fan green wire  (2 pulses per revolution)
-    - Power: fan yellow -> 12 V supply +, fan black -> 12 V supply -
-    - The 12 V supply - MUST also connect to an ESP32 GND pin.
-  Optional SSD1306 OLED: SDA -> GPIO 21, SCL -> GPIO 22.
-  Mist modules are switched on by hand; they are not controlled here.
-
-  Serial Monitor (115200 baud, "Newline" line ending):
-    fan <0-255>   set fan duty, e.g. "fan 120"
-    status        print duty and measured RPM
-    sweep         step duty 0 -> 255 and print a duty,rpm table
-
-  Requires ESP32 Arduino core 3.x (ledcAttach / ledcWrite by pin).
-*/
+// Wind tunnel fan controller - ESP32 + ARCTIC P12 PWM
+// Wiring: blue (PWM) -> GPIO 5, green (tach) -> GPIO 27
+// 12V supply GND has to be tied to ESP32 GND or PWM doesn't work
+// Serial @ 115200: "fan <0-255>", "status", "sweep"
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
-// ---- Pins ------------------------------------------------------------------
-const int FAN_PWM_PIN  = 5;   // fan blue wire
-const int FAN_TACH_PIN = 27;  // fan green wire (add a 10k pull-up to 3.3 V if RPM reads 0 or jumps)
+const int FAN_PWM_PIN  = 5;
+const int FAN_TACH_PIN = 27;   // add a 10k pullup to 3.3V if rpm reads 0
 
-// ---- PWM settings ------------------------------------------------------------
-const int PWM_FREQ_HZ = 25000;  // 4-pin fan standard
-const int PWM_BITS    = 8;      // duty 0-255
+const int PWM_FREQ = 25000;    // 4-pin fans expect 25 kHz
+const int PWM_BITS = 8;
 
-// ---- OLED --------------------------------------------------------------------
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 bool haveDisplay = false;
 
-// ---- State -------------------------------------------------------------------
 int fanDuty = 140;
 volatile unsigned long tachPulses = 0;
 unsigned long lastRpmCalc = 0;
@@ -50,7 +32,7 @@ void setFanDuty(int duty) {
   ledcWrite(FAN_PWM_PIN, fanDuty);
 }
 
-// Counts tach pulses over the last interval; the fan gives 2 pulses per revolution.
+// fan gives 2 tach pulses per revolution
 void updateRpm() {
   unsigned long now = millis();
   unsigned long elapsed = now - lastRpmCalc;
@@ -85,15 +67,15 @@ void printStatus() {
   Serial.println(rpm);
 }
 
-// Steps through duty values, waits for the fan to settle, prints a CSV table.
+// steps duty up and logs rpm at each step (for the duty vs rpm plot)
 void sweep() {
   Serial.println("duty,rpm");
   for (int duty = 0; duty <= 255; duty += 15) {
     setFanDuty(duty);
-    delay(3000);                // let the fan settle
+    delay(3000);   // let it spin up/down first
     noInterrupts(); tachPulses = 0; interrupts();
     lastRpmCalc = millis();
-    delay(2000);                // measure for 2 s
+    delay(2000);
     updateRpm();
     Serial.print(duty);
     Serial.print(",");
@@ -135,7 +117,7 @@ void setup() {
   Serial.begin(115200);
   delay(200);
 
-  ledcAttach(FAN_PWM_PIN, PWM_FREQ_HZ, PWM_BITS);
+  ledcAttach(FAN_PWM_PIN, PWM_FREQ, PWM_BITS);   // core 3.x API
   setFanDuty(fanDuty);
 
   pinMode(FAN_TACH_PIN, INPUT_PULLUP);
@@ -144,9 +126,9 @@ void setup() {
 
   Wire.begin(21, 22);
   haveDisplay = display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
-  if (!haveDisplay) Serial.println("No OLED found, continuing without display");
+  if (!haveDisplay) Serial.println("no OLED found, skipping display");
 
-  Serial.println("Fan controller ready. Commands: fan <0-255>, status, sweep");
+  Serial.println("ready: fan <0-255> / status / sweep");
 }
 
 void loop() {
