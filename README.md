@@ -1,6 +1,6 @@
 # Benchtop Wind Tunnel
 
-A 3D-printed suction wind tunnel with a honeycomb flow straightener and an ESP32-controlled fan, plus a full CFD model of the tunnel with a 1:65 scale car inside.
+3D-printed suction wind tunnel with ESP32 fan control and a 6.4M-cell SimScale CFD model of a 1:65 scale car
 
 > 🛠️ Work in progress. Parts are printed; assembly and mist testing are next.
 
