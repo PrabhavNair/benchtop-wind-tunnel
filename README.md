@@ -23,6 +23,8 @@ Suction layout: the fan sits at the exit and pulls air through, so the flow ente
 
 **Printing:** black PLA at the Rutgers Makerspace, $16.59 for all four parts.
 
+**Total build cost:** $140.37, including the printed parts, ESP32 kit, fan, power supply, pressure sensor, wiring and hardware.
+
 **Fit checks before printing:** the first straightener was 114 mm, exactly the bore size, so it could never slide in. I reduced it to 113 mm. I also re-centered the fan plate's opening and moved its bolt holes from a 104 mm to a 105 mm pattern to match the fan.
 
 Click any STL above to view it in 3D on GitHub.
